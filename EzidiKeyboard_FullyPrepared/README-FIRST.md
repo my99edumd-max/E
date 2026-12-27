@@ -14,13 +14,16 @@ This is the existing prepared project. Keep working in this folder; do not recre
 The native extension source includes:
 - 11 / 11 / 10 main letter rows.
 - Two number/symbol pages.
-- A four-row emoji grid with category selectors.
-- Long-press alternate-form and punctuation popups.
-- The exact three-mark popup.
+- A four-row emoji grid with nine navigation categories: recents, smileys, animals, food, activities, travel, objects, symbols and flags.
+- Recently used emojis are stored in the keyboard extension's local defaults.
+- Long-press skin-tone choices for supported gesture emojis.
+- Long-press alternate-form popup displayed inside the keyboard view.
+- One punctuation key: tap inserts comma; pressing Space immediately after that comma replaces it with period plus space.
+- Long-press the punctuation key to display punctuation and all three marks (𐺫, 𐺬, 𐺭) in a multi-row popup inside the keyboard.
 - Backspace, space, return, globe/input-mode switching.
-- Comma followed immediately by Space becomes period plus space.
 - US number-row secondary symbols displayed on the first row of keys.
-- Double-tap handling that reads only explicit entries in `shiftedRows`.
+- Letter taps insert immediately; no unverified double-tap mapping is used.
+- The browser preview is available at both `index.html` and `browser-preview.html`. It is a simulator only, not a system keyboard.
 
 ### Mapping constraint — do not guess
 
@@ -35,7 +38,7 @@ The GitHub Actions workflow is `.github/workflows/ios-build.yml`. It now:
 4. Archives for generic iOS devices without signing.
 5. Packages the archived app as an **unsigned** IPA and uploads it as an artifact.
 
-The repository is public, so GitHub's standard hosted macOS runners are free for public repositories. The latest run must still be checked in GitHub Actions; a queued run is not a successful build.
+The repository is public, so GitHub's standard hosted macOS runners are free for public repositories. The workflow now runs on relevant source pushes and can also be started manually. Check the latest run in GitHub Actions; a queued run is not a successful build.
 
 ## Free cloud-build fallback
 
