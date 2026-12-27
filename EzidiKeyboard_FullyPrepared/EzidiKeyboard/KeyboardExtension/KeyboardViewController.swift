@@ -7,6 +7,8 @@ final class KeyboardViewController: UIInputViewController {
     private var symbolPage = 0
     private var recentEmojis: [String] = UserDefaults.standard.stringArray(forKey: "recentEmojis") ?? []
     private var root = UIStackView()
+    private var emojiGridStack = UIStackView()
+    private var emojiSearchField: UITextField?
 
     private let emojiGroups: [[String]] = [
         ["😀","😃","😄","😁","😆","😅","😂","🤣","🥲","😊","😇","🙂","🙃","😉","😍","🥰","😘","😋","😎","🤩","🥳","😭","😡","🤔","🤗","🙏","👏","👍","👎","❤️","💔","🔥","✨","🎉","🌹","🌞"],
@@ -78,7 +80,7 @@ final class KeyboardViewController: UIInputViewController {
             root.addArrangedSubview(makeRow(keys))
         }
 
-        let punctuation = button("!?.,") { [weak self] in self?.textDocumentProxy.insertText(",") }
+        let punctuation = button("!?.") { [weak self] in self?.textDocumentProxy.insertText(",") }
         let punctuationHold = UILongPressGestureRecognizer(target: self, action: #selector(punctuationHold(_:)))
         punctuation.addGestureRecognizer(punctuationHold)
 
@@ -258,20 +260,72 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func emojiBoard() {
+        let search = UITextField()
+        search.placeholder = "Search Emoji"
+        search.font = .systemFont(ofSize: 15)
+        search.autocorrectionType = .no
+        search.autocapitalizationType = .none
+        search.returnKeyType = .search
+        search.clearButtonMode = .whileEditing
+        search.backgroundColor = .secondarySystemBackground
+        search.layer.cornerRadius = 8
+        search.borderStyle = .roundedRect
+        search.addTarget(self, action: #selector(emojiSearchChanged(_:)), for: .editingChanged)
+        emojiSearchField = search
+        root.addArrangedSubview(search)
+
         root.addArrangedSubview(makeRow([
             button("ABC") { [weak self] in self?.isEmoji = false; self?.build() },
-            button("◷") { [weak self] in self?.emojiCategory = 0; self?.build() },
-            button("☺") { [weak self] in self?.emojiCategory = 1; self?.build() },
-            button("🐾") { [weak self] in self?.emojiCategory = 2; self?.build() },
-            button("🍎") { [weak self] in self?.emojiCategory = 3; self?.build() },
-            button("⚽") { [weak self] in self?.emojiCategory = 4; self?.build() },
-            button("🚗") { [weak self] in self?.emojiCategory = 5; self?.build() },
-            button("💡") { [weak self] in self?.emojiCategory = 6; self?.build() },
-            button("♡") { [weak self] in self?.emojiCategory = 7; self?.build() },
-            button("⚑") { [weak self] in self?.emojiCategory = 8; self?.build() }
+            button("◷") { [weak self] in self?.emojiSearchField?.text = ""; self?.emojiCategory = 0; self?.populateEmojiGrid() },
+            button("☺") { [weak self] in self?.emojiSearchField?.text = ""; self?.emojiCategory = 1; self?.populateEmojiGrid() },
+            button("🐾") { [weak self] in self?.emojiSearchField?.text = ""; self?.emojiCategory = 2; self?.populateEmojiGrid() },
+            button("🍎") { [weak self] in self?.emojiSearchField?.text = ""; self?.emojiCategory = 3; self?.populateEmojiGrid() },
+            button("⚽") { [weak self] in self?.emojiSearchField?.text = ""; self?.emojiCategory = 4; self?.populateEmojiGrid() },
+            button("🚗") { [weak self] in self?.emojiSearchField?.text = ""; self?.emojiCategory = 5; self?.populateEmojiGrid() },
+            button("💡") { [weak self] in self?.emojiSearchField?.text = ""; self?.emojiCategory = 6; self?.populateEmojiGrid() },
+            button("♡") { [weak self] in self?.emojiSearchField?.text = ""; self?.emojiCategory = 7; self?.populateEmojiGrid() },
+            button("⚑") { [weak self] in self?.emojiSearchField?.text = ""; self?.emojiCategory = 8; self?.populateEmojiGrid() }
         ]))
 
-        let selected = emojiCategory == 0 && !recentEmojis.isEmpty ? recentEmojis : emojiGroups[min(max(0, emojiCategory == 0 ? 0 : emojiCategory - 1), emojiGroups.count - 1)]
+        emojiGridStack = UIStackView()
+        emojiGridStack.axis = .vertical
+        emojiGridStack.spacing = 4
+        emojiGridStack.distribution = .fillEqually
+        root.addArrangedSubview(emojiGridStack)
+        populateEmojiGrid()
+
+        root.addArrangedSubview(makeRow([
+            button("🌐") { [weak self] in self?.advanceToNextInputMode() },
+            button("space") { [weak self] in self?.textDocumentProxy.insertText(" ") },
+            button("⌫") { [weak self] in self?.textDocumentProxy.deleteBackward() },
+            button("return") { [weak self] in self?.textDocumentProxy.insertText("\n") }
+        ]))
+    }
+
+    @objc private func emojiSearchChanged(_ sender: UITextField) {
+        populateEmojiGrid()
+    }
+
+    private func populateEmojiGrid() {
+        emojiGridStack.arrangedSubviews.forEach { row in
+            emojiGridStack.removeArrangedSubview(row)
+            row.removeFromSuperview()
+        }
+
+        let query = (emojiSearchField?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let selected: [String]
+        if !query.isEmpty {
+            let all = Array(Set(emojiGroups.flatMap { $0 }))
+            selected = all.filter { emoji in
+                emoji.localizedCaseInsensitiveContains(query) ||
+                emojiSearchTerms[emoji, default: ""].localizedCaseInsensitiveContains(query)
+            }.sorted()
+        } else if emojiCategory == 0 && !recentEmojis.isEmpty {
+            selected = recentEmojis
+        } else {
+            selected = emojiGroups[min(max(0, emojiCategory == 0 ? 0 : emojiCategory - 1), emojiGroups.count - 1)]
+        }
+
         for row in 0..<4 {
             let start = row * 9
             let end = min(start + 9, selected.count)
@@ -290,14 +344,40 @@ final class KeyboardViewController: UIInputViewController {
                 blank.isEnabled = false
                 keys.append(blank)
             }
-            root.addArrangedSubview(makeRow(keys))
+            emojiGridStack.addArrangedSubview(makeRow(keys))
         }
+    }
 
-        root.addArrangedSubview(makeRow([
-            button("🌐") { [weak self] in self?.advanceToNextInputMode() },
-            button("space") { [weak self] in self?.textDocumentProxy.insertText(" ") },
-            button("⌫") { [weak self] in self?.textDocumentProxy.deleteBackward() },
-            button("return") { [weak self] in self?.textDocumentProxy.insertText("\n") }
-        ]))
+    private var emojiSearchTerms: [String: String] {
+        [
+            "😀":"grinning face smile happy", "😃":"smile happy", "😄":"smile happy", "😁":"grin",
+            "😆":"laugh", "😅":"sweat smile", "😂":"joy laugh tears", "🤣":"rofl laugh",
+            "🥲":"smile tear", "😊":"blush smile", "😉":"wink", "😍":"heart eyes love",
+            "🥰":"smiling hearts love", "😘":"kiss", "😋":"yum", "😎":"sunglasses cool",
+            "🤩":"star struck excited", "🥳":"party celebrate", "😭":"cry sad tears",
+            "😡":"angry mad", "🤔":"think thinking", "🙏":"pray please thanks hands",
+            "👏":"clap applause", "👍":"thumbs up like yes", "👎":"thumbs down dislike no",
+            "❤️":"heart love red", "💔":"broken heart", "🔥":"fire hot", "✨":"sparkles",
+            "🎉":"party popper celebration", "🌹":"rose flower", "🐶":"dog puppy", "🐱":"cat",
+            "🐭":"mouse", "🐰":"rabbit bunny", "🦊":"fox", "🐻":"bear", "🐼":"panda",
+            "🐨":"koala", "🐯":"tiger", "🦁":"lion", "🐮":"cow", "🐷":"pig",
+            "🐸":"frog", "🐵":"monkey", "🦄":"unicorn", "🐔":"chicken", "🦅":"eagle",
+            "🦉":"owl", "🦋":"butterfly", "🐢":"turtle", "🐬":"dolphin",
+            "🍎":"apple fruit", "🍊":"orange fruit", "🍋":"lemon", "🍌":"banana",
+            "🍉":"watermelon", "🍇":"grapes", "🍓":"strawberry", "🍒":"cherry",
+            "🍑":"peach", "🍍":"pineapple", "🥑":"avocado", "🥕":"carrot",
+            "🍕":"pizza", "🍔":"burger hamburger", "🍟":"fries", "⚽":"soccer football",
+            "🏀":"basketball", "🎾":"tennis", "🏆":"trophy winner", "🎮":"video game",
+            "🚗":"car automobile", "🚕":"taxi", "🚌":"bus", "🚲":"bicycle bike",
+            "✈️":"airplane plane", "🚀":"rocket space", "🚂":"train", "🚢":"ship boat",
+            "📱":"phone mobile", "💻":"laptop computer", "⌨️":"keyboard", "📷":"camera",
+            "🎧":"headphones", "💡":"light bulb idea", "📚":"books", "✏️":"pencil",
+            "🔒":"lock", "🔑":"key", "🎁":"gift present",
+            "🇺🇸":"flag united states america", "🇬🇧":"flag united kingdom britain",
+            "🇩🇪":"flag germany", "🇫🇷":"flag france", "🇮🇹":"flag italy",
+            "🇪🇸":"flag spain", "🇨🇦":"flag canada", "🇦🇺":"flag australia",
+            "🇯🇵":"flag japan", "🇮🇶":"flag iraq", "🇸🇾":"flag syria",
+            "🇹🇷":"flag turkey", "🇦🇲":"flag armenia"
+        ]
     }
 }
