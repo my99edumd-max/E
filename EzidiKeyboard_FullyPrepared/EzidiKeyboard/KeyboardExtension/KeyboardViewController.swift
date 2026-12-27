@@ -6,9 +6,6 @@ final class KeyboardViewController: UIInputViewController {
     private var emojiCategory = 0
     private var symbolPage = 0
     private var root = UIStackView()
-    private var pendingLetter: DispatchWorkItem?
-    private var pendingLetterCharacter: String?
-    private var pendingLetterIndex: (row: Int, column: Int)?
 
     private let emojiGroups: [[String]] = [
         ["😀","😃","😄","😁","😆","😅","😂","🤣","🥲","😊","😇","🙂","🙃","😉","😍","🥰","😘","😋","😎","🤩","🥳","😭","😡","🤔","🤗","🙏","👏","👍","👎","❤️","💔","🔥","✨","🎉","🌹","🌞"],
@@ -24,11 +21,6 @@ final class KeyboardViewController: UIInputViewController {
         super.viewDidLoad()
         loadLayout()
         build()
-    }
-
-    override func viewWillDisappear(_ animated: Bool) {
-        flushPendingLetter()
-        super.viewWillDisappear(animated)
     }
 
     private func loadLayout() {
@@ -121,43 +113,9 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func handleLetterTap(_ character: String, row: Int, column: Int) {
-        if pendingLetterCharacter == character,
-           pendingLetterIndex?.row == row,
-           pendingLetterIndex?.column == column,
-           pendingLetter != nil {
-            pendingLetter?.cancel()
-            pendingLetter = nil
-            pendingLetterCharacter = nil
-            pendingLetterIndex = nil
-            // Use only an explicitly supplied mapping. Empty entries stay unassigned.
-            if row < shiftedRows.count, column < shiftedRows[row].count {
-                let shifted = shiftedRows[row][column]
-                if !shifted.isEmpty { textDocumentProxy.insertText(shifted) }
-            }
-            return
-        }
-
-        flushPendingLetter()
-        pendingLetterCharacter = character
-        pendingLetterIndex = (row, column)
-        let work = DispatchWorkItem { [weak self] in
-            guard let self, let pending = self.pendingLetterCharacter else { return }
-            self.textDocumentProxy.insertText(pending)
-            self.pendingLetter = nil
-            self.pendingLetterCharacter = nil
-            self.pendingLetterIndex = nil
-        }
-        pendingLetter = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28, execute: work)
-    }
-
-    private func flushPendingLetter() {
-        guard let character = pendingLetterCharacter else { return }
-        pendingLetter?.cancel()
+        // Insert immediately. Delayed double-tap detection swallowed letters when
+        // no verified shifted mapping existed in the recovered layout.
         textDocumentProxy.insertText(character)
-        pendingLetter = nil
-        pendingLetterCharacter = nil
-        pendingLetterIndex = nil
     }
 
     private func makeRow(_ items: [UIView]) -> UIStackView {
@@ -188,7 +146,6 @@ final class KeyboardViewController: UIInputViewController {
             ])
         }
         key.addAction(UIAction { [weak self] _ in
-            if flushPending { self?.flushPendingLetter() }
             action()
         }, for: .touchUpInside)
         return key
@@ -196,16 +153,12 @@ final class KeyboardViewController: UIInputViewController {
 
     @objc private func letterHold(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began else { return }
-        pendingLetter?.cancel()
-        pendingLetter = nil
-        pendingLetterCharacter = nil
-        pendingLetterIndex = nil
         showChoices(data["alternatePool"] as? [String] ?? [])
     }
 
     @objc private func punctuationHold(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began else { return }
-        showChoices(data["punctuation"] as? [String] ?? [])
+        showChoices((data["punctuation"] as? [String] ?? []) + marks)
     }
 
     @objc private func deleteHold(_ gesture: UILongPressGestureRecognizer) {
@@ -233,7 +186,7 @@ final class KeyboardViewController: UIInputViewController {
         view.addSubview(panel)
         NSLayoutConstraint.activate([
             panel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            panel.bottomAnchor.constraint(equalTo: root.topAnchor, constant: -3),
+            panel.topAnchor.constraint(equalTo: root.topAnchor, constant: 2),
             panel.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -8),
             panel.heightAnchor.constraint(equalToConstant: 42)
         ])
