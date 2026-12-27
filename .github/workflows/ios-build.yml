@@ -1,0 +1,44 @@
+
+name: Build Ezidi Keyboard
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: EzidiKeyboard_FullyPrepared
+        run: xcodegen generate
+
+      - name: Build Ezidi Keyboard
+        working-directory: EzidiKeyboard_FullyPrepared
+        run: |
+          xcodebuild \
+            -project EzidiKeyboard.xcodeproj \
+            -scheme EzidiKeyboard \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Upload build results
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ezidi-Keyboard-Build
+          path: EzidiKeyboard_FullyPrepared/build/Build/Products/Debug-iphonesimulator/
+          if-no-files-found: error
