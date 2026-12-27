@@ -1,4 +1,4 @@
-# Ezidi Keyboard — prepared native iOS project
+# Ezidi Keyboard — browser prototype, Android IME and iOS project
 
 This is the existing prepared project. Keep working in this folder; do not recreate the alphabet or start a replacement project.
 
@@ -31,6 +31,13 @@ The native extension source includes:
 
 The recovered source does not contain a verified one-to-one mapping from the 32 visible keys to the 13 additional forms. The `shiftedRows` entries therefore remain empty. Double-tap will insert a shifted counterpart only when a verified mapping is supplied; no pairing has been invented. The 13 additional forms remain available in the long-press popup.
 
+## Browser test and Android keyboard
+
+- Open the project preview at `index.html` (the same updated browser prototype is in `browser-preview.html`). It is a test surface only; it does not replace the device keyboard.
+- A native Android IME project now lives in `Android/`. It provides a standard Android keyboard service, the 11 / 11 / 10 letter rows, the three separate marks after Space, comma-to-period Space behaviour, and a seven-symbol long-press punctuation popup.
+- The Android companion screen links to Android's input-method settings and keyboard picker. Users must explicitly enable and select the keyboard.
+- `.github/workflows/android-build.yml` builds a debug APK on GitHub Actions and uploads it as an artifact. This is a test APK, not yet a signed public-release APK.
+
 ## Build status and workflow
 
 The GitHub Actions workflow is `.github/workflows/ios-build.yml`. It now:
@@ -60,15 +67,15 @@ The temporary AltStore/AltServer route is a third-party sideloading tool and is 
 
 After an app is correctly installed, the user enables it through **Settings → General → Keyboard → Keyboards → Add New Keyboard → Ezidi Keyboard**. The user must explicitly enable/select the keyboard; iOS does not permit an app to silently change the system default.
 
-### Android direct distribution — later phase
+### Android direct distribution
 
-Android will receive its own native Input Method Editor (IME) implementation. The intended direct package is a signed APK hosted on the official Ezidi project website. Users install the APK, then explicitly enable Ezidi Keyboard in Android's system keyboard settings. No Play Store or separate keyboard-provider app is required for this direct-distribution route. Android may show an installation-permission warning for the browser or file source; users must approve it.
+The Android native Input Method Editor (IME) implementation has now been added. The intended direct package is a signed APK hosted on the official Ezidi project website. Users install the APK, then explicitly enable Ezidi Keyboard in Android's system keyboard settings. No Play Store or separate keyboard-provider app is required for this direct-distribution route. Android may show an installation-permission warning for the browser or file source; users must approve it.
 
 ### Build and verification status
 
 The iOS build workflow is currently separate from the distribution process. A queued workflow is not a successful build. Simulator build, unsigned device IPA, signed IPA, and a tested installation are four separate milestones. Do not report a later milestone as complete until it has actually been tested.
 
-The Android app is not implemented yet; it is scheduled after the iOS keyboard is completed and tested.
+The Android source project is implemented at starter level. It still needs a successful cloud build and hands-on testing on an Android device before it can be considered verified.
 
 ## Project files
 
