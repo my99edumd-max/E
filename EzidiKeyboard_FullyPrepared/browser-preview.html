@@ -19,7 +19,7 @@
 <div class="row">
 <button class="key utility" id="symbolsKey">123</button>
 <button class="key utility" id="emojiKey">😊</button>
-<button class="key" id="punctuationKey">!?. ,</button>
+<button class="key" id="punctuationKey">!?.</button>
 <button class="key space" id="spaceKey">space</button>
 <button class="key utility" id="deleteKey">⌫</button>
 <button class="key return" id="returnKey">return</button>
@@ -45,7 +45,7 @@ function insert(t){const a=output.selectionStart,b=output.selectionEnd;output.se
 function key(t,cls=""){const b=document.createElement("button");b.className="key "+cls;b.textContent=t;b.type="button";return b}
 function makeLetterRows(){rows.forEach((r,i)=>{const host=document.getElementById("letters"+i);r.forEach(ch=>{const b=key(ch);b.addEventListener("click",()=>{if(!held)insert(ch);held=false});b.addEventListener("contextmenu",e=>e.preventDefault());b.addEventListener("pointerdown",()=>{held=false;holdTimer=setTimeout(()=>{held=true;showPopup(extra)},430)});["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(holdTimer)));host.append(b)})})}
 function showPopup(items){popup.innerHTML="";items.forEach(ch=>{const b=document.createElement("button");b.textContent=ch;b.onclick=()=>{insert(ch);popup.style.display="none"};popup.append(b)});popup.style.display="flex"}
-document.getElementById("punctuationKey").onclick=()=>insert(",");
+document.getElementById("punctuationKey").onclick=()=>{if(!held)insert(",");held=false};
 document.getElementById("punctuationKey").oncontextmenu=e=>{e.preventDefault();showPopup(punctuation)};
 document.getElementById("punctuationKey").addEventListener("pointerdown",()=>{holdTimer=setTimeout(()=>{held=true;showPopup(punctuation)},430)});
 ["pointerup","pointerleave","pointercancel"].forEach(ev=>document.getElementById("punctuationKey").addEventListener(ev,()=>clearTimeout(holdTimer)));
