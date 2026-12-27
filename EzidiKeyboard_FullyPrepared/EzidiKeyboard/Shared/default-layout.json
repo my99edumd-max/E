@@ -101,19 +101,12 @@
   ],
   "punctuation": [
     ",",
-    ".",
     "!",
     "?",
-    ";",
+    ".",
     ":",
-    "\"",
-    "'",
-    "&",
-    "@",
-    "(",
-    ")",
-    "…",
-    "—"
+    "-",
+    "/"
   ],
-  "layoutNote": "32 visible key positions recovered from prior prototype. 13 additional alphabet forms preloaded as alternates; per-key pairings were not present in the recovered source and are intentionally not fabricated."
+  "layoutNote": "32 visible letter positions: 11 + 11 + 10. Three Ezidi marks are separate keys beside Space. Punctuation popup contains exactly comma, exclamation mark, question mark, period, colon, hyphen, and slash."
 }
