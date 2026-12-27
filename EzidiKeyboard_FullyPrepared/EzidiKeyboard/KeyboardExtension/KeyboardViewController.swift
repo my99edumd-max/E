@@ -11,7 +11,12 @@ final class KeyboardViewController: UIInputViewController {
         ["😀","😃","😄","😁","😆","😅","😂","🤣","🥲","😊","😇","🙂","🙃","😉","😍","🥰","😘","😋","😎","🤩","🥳","😭","😡","🤔","🤗","🙏","👏","👍","👎","❤️","💔","🔥","✨","🎉","🌹","🌞"],
         ["👋","🤚","🖐️","✋","👌","🤌","✌️","🤞","🤟","🤘","🤙","👈","👉","👆","👇","✊","👊","👏","🙌","🤝","💪"],
         ["🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🦄","🐔","🦅","🦉","🦋","🐢","🐬"],
-        ["🍏","🍎","🍐","🍊","🍋","🍌","🍉","🍇","🍓","🫐","🍒","🍑","🥭","🍍","🥥","🥝","🍅","🥑","🥦","🥕","🌽","🍞","🧀","🍕","🍔","🍟"]
+        ["🍏","🍎","🍐","🍊","🍋","🍌","🍉","🍇","🍓","🫐","🍒","🍑","🥭","🍍","🥥","🥝","🍅","🥑","🥦","🥕","🌽","🍞","🧀","🍕","🍔","🍟"],
+        ["⚽","🏀","🏈","⚾","🎾","🏐","🏉","🥏","🎱","🏓","🏸","🥅","⛳","🏹","🎣","🥊","🥋","🎽","🛹","⛸️","🎿","🏆","🥇","🎮"],
+        ["🚗","🚕","🚙","🚌","🚎","🏎️","🚓","🚑","🚒","🚚","🚲","🛴","✈️","🚀","🚁","🚂","🚆","🚢","⛵","🏝️","🏖️","🌋","🗽","🗼"],
+        ["⌚","📱","💻","⌨️","🖥️","🖨️","📷","📹","🎧","🎤","📺","🔋","💡","🔦","📚","✏️","🖊️","📎","🔒","🔑","💰","🎁","📦","🧸"],
+        ["❤️","🧡","💛","💚","💙","💜","🖤","🤍","🤎","💔","❣️","💕","💞","💓","💗","💖","💘","💝","💟","☮️","✝️","☯️","♻️","⚠️"],
+        ["🇺🇸","🇬🇧","🇩🇪","🇫🇷","🇮🇹","🇪🇸","🇨🇦","🇦🇺","🇯🇵","🇮🇶","🇸🇾","🇹🇷","🇦🇲","🇬🇷","🇸🇪","🇳🇴","🇳🇱","🇧🇷","🇮🇳","🇺🇳"]
     ]
 
     // Standard US number-row shifted symbols, assigned by physical key position.
@@ -63,7 +68,6 @@ final class KeyboardViewController: UIInputViewController {
             button("123") { [weak self] in self?.symbolPage = 1; self?.build() },
             button("🌐") { [weak self] in self?.advanceToNextInputMode() },
             button("😊") { [weak self] in self?.isEmoji = true; self?.build() },
-            button("◌") { [weak self] in self?.showChoices(self?.marks ?? []) }
         ]))
 
         for (rowIndex, row) in rows.enumerated() {
@@ -94,7 +98,6 @@ final class KeyboardViewController: UIInputViewController {
             button("123") { [weak self] in self?.symbolPage = 1; self?.build() },
             button("😊") { [weak self] in self?.isEmoji = true; self?.build() },
             punctuation,
-            button("◌") { [weak self] in self?.showChoices(self?.marks ?? []) },
             space,
             delete,
             button("return") { [weak self] in self?.textDocumentProxy.insertText("\n") }
@@ -228,13 +231,17 @@ final class KeyboardViewController: UIInputViewController {
         root.addArrangedSubview(makeRow([
             button("ABC") { [weak self] in self?.isEmoji = false; self?.build() },
             button("◷") { [weak self] in self?.emojiCategory = 0; self?.build() },
-            button("☺") { [weak self] in self?.emojiCategory = 0; self?.build() },
-            button("✋") { [weak self] in self?.emojiCategory = 1; self?.build() },
+            button("☺") { [weak self] in self?.emojiCategory = 1; self?.build() },
             button("🐾") { [weak self] in self?.emojiCategory = 2; self?.build() },
-            button("🍎") { [weak self] in self?.emojiCategory = 3; self?.build() }
+            button("🍎") { [weak self] in self?.emojiCategory = 3; self?.build() },
+            button("⚽") { [weak self] in self?.emojiCategory = 4; self?.build() },
+            button("🚗") { [weak self] in self?.emojiCategory = 5; self?.build() },
+            button("💡") { [weak self] in self?.emojiCategory = 6; self?.build() },
+            button("♡") { [weak self] in self?.emojiCategory = 7; self?.build() },
+            button("⚑") { [weak self] in self?.emojiCategory = 8; self?.build() }
         ]))
 
-        let selected = emojiGroups[min(max(0, emojiCategory), emojiGroups.count - 1)]
+        let selected = emojiGroups[min(max(0, emojiCategory - 1), emojiGroups.count - 1)]
         for row in 0..<4 {
             let start = row * 9
             let end = min(start + 9, selected.count)
