@@ -5,6 +5,7 @@ final class KeyboardViewController: UIInputViewController {
     private var isEmoji = false
     private var emojiCategory = 0
     private var symbolPage = 0
+    private var recentEmojis: [String] = UserDefaults.standard.stringArray(forKey: "recentEmojis") ?? []
     private var root = UIStackView()
 
     private let emojiGroups: [[String]] = [
@@ -227,6 +228,23 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
+    private func insertEmoji(_ emoji: String) {
+        textDocumentProxy.insertText(emoji)
+        recentEmojis.removeAll { $0 == emoji }
+        recentEmojis.insert(emoji, at: 0)
+        recentEmojis = Array(recentEmojis.prefix(30))
+        UserDefaults.standard.set(recentEmojis, forKey: "recentEmojis")
+    }
+
+    @objc private func emojiHold(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began,
+              let key = gesture.view as? UIButton,
+              let emoji = key.accessibilityLabel else { return }
+        let skinToneBases = ["👋", "👍", "👎", "👏", "🙏", "💪", "🤝", "✋", "👌", "✌️", "🤞", "🤟", "🤘", "🤙", "👈", "👉", "👆", "👇", "✊", "👊"]
+        guard skinToneBases.contains(emoji) else { return }
+        showChoices([emoji, emoji + "🏻", emoji + "🏼", emoji + "🏽", emoji + "🏾", emoji + "🏿"])
+    }
+
     private func emojiBoard() {
         root.addArrangedSubview(makeRow([
             button("ABC") { [weak self] in self?.isEmoji = false; self?.build() },
@@ -241,14 +259,18 @@ final class KeyboardViewController: UIInputViewController {
             button("⚑") { [weak self] in self?.emojiCategory = 8; self?.build() }
         ]))
 
-        let selected = emojiGroups[min(max(0, emojiCategory - 1), emojiGroups.count - 1)]
+        let selected = emojiCategory == 0 ? recentEmojis : emojiGroups[min(max(0, emojiCategory - 1), emojiGroups.count - 1)]
         for row in 0..<4 {
             let start = row * 9
             let end = min(start + 9, selected.count)
             var keys: [UIView] = []
             if start < end {
                 keys.append(contentsOf: selected[start..<end].map { emoji in
-                    button(emoji) { [weak self] in self?.textDocumentProxy.insertText(emoji) }
+                    let key = button(emoji) { [weak self] in self?.insertEmoji(emoji) }
+                    key.accessibilityLabel = emoji
+                    let hold = UILongPressGestureRecognizer(target: self, action: #selector(emojiHold(_:)))
+                    key.addGestureRecognizer(hold)
+                    return key
                 })
             }
             while keys.count < 9 {
