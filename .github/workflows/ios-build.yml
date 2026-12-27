@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ezidi-ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     # Use a documented GitHub-hosted runner label rather than a custom runner configuration.
