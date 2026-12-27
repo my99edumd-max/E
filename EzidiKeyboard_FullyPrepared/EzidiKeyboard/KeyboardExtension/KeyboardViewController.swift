@@ -175,24 +175,36 @@ final class KeyboardViewController: UIInputViewController {
         guard !choices.isEmpty else { return }
         let panel = UIStackView()
         panel.accessibilityIdentifier = "choicePanel"
-        panel.axis = .horizontal
+        panel.axis = .vertical
         panel.spacing = 4
         panel.distribution = .fillEqually
         panel.backgroundColor = .secondarySystemBackground
-        for choice in choices {
-            let key = button(choice) { [weak self, weak panel] in
-                self?.textDocumentProxy.insertText(choice)
-                panel?.removeFromSuperview()
-            }
-            panel.addArrangedSubview(key)
+        panel.layer.cornerRadius = 10
+        panel.layer.shadowColor = UIColor.black.cgColor
+        panel.layer.shadowOpacity = 0.18
+        panel.layer.shadowRadius = 8
+        panel.layer.shadowOffset = CGSize(width: 0, height: 3)
+        panel.isLayoutMarginsRelativeArrangement = true
+        panel.layoutMargins = UIEdgeInsets(top: 4, left: 4, bottom: 4, right: 4)
+        for start in stride(from: 0, to: choices.count, by: 7) {
+            let end = min(start + 7, choices.count)
+            let row = makeRow(Array(choices[start..<end]).map { choice in
+                button(choice) { [weak self, weak panel] in
+                    self?.textDocumentProxy.insertText(choice)
+                    panel?.removeFromSuperview()
+                }
+            })
+            panel.addArrangedSubview(row)
         }
         panel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(panel)
+        view.bringSubviewToFront(panel)
+        let rowCount = (choices.count + 6) / 7
         NSLayoutConstraint.activate([
             panel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             panel.topAnchor.constraint(equalTo: root.topAnchor, constant: 2),
             panel.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -8),
-            panel.heightAnchor.constraint(equalToConstant: 42)
+            panel.heightAnchor.constraint(equalToConstant: CGFloat(rowCount * 42 + 8))
         ])
     }
 
@@ -259,7 +271,7 @@ final class KeyboardViewController: UIInputViewController {
             button("⚑") { [weak self] in self?.emojiCategory = 8; self?.build() }
         ]))
 
-        let selected = emojiCategory == 0 ? recentEmojis : emojiGroups[min(max(0, emojiCategory - 1), emojiGroups.count - 1)]
+        let selected = emojiCategory == 0 && !recentEmojis.isEmpty ? recentEmojis : emojiGroups[min(max(0, emojiCategory == 0 ? 0 : emojiCategory - 1), emojiGroups.count - 1)]
         for row in 0..<4 {
             let start = row * 9
             let end = min(start + 9, selected.count)
