@@ -3,6 +3,7 @@ import UIKit
 final class KeyboardViewController: UIInputViewController {
     private var data: [String: Any] = [:]
     private var isEmoji = false
+    private var emojiCategory = 0
     private var symbolPage = 0
     private var root = UIStackView()
 
@@ -98,7 +99,6 @@ final class KeyboardViewController: UIInputViewController {
 
     @objc private func letterHold(_ g: UILongPressGestureRecognizer) {
         guard g.state == .began else { return }
-        // Alternate forms are available from the marks/alternate chooser in this prepared starter.
         let pool = data["alternatePool"] as? [String] ?? []
         showChoices(pool)
     }
@@ -112,7 +112,9 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func showChoices(_ choices: [String]) {
+        view.subviews.filter { $0.accessibilityIdentifier == "choicePanel" }.forEach { $0.removeFromSuperview() }
         let panel = UIStackView()
+        panel.accessibilityIdentifier = "choicePanel"
         panel.axis = .horizontal; panel.spacing = 4; panel.distribution = .fillEqually
         panel.backgroundColor = .secondarySystemBackground
         for c in choices {
