@@ -1,4 +1,3 @@
-
 name: Build Ezidi Keyboard
 
 on:
@@ -12,20 +11,31 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    # Use a documented GitHub-hosted runner label rather than a custom runner configuration.
+    runs-on: macos-15
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Show Xcode environment
+        run: |
+          xcodebuild -version
+          xcode-select -p
+
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
 
       - name: Generate Xcode project
         working-directory: EzidiKeyboard_FullyPrepared
         run: xcodegen generate
 
-      - name: Build Ezidi Keyboard
+      - name: Build simulator app
         working-directory: EzidiKeyboard_FullyPrepared
         run: |
           xcodebuild \
@@ -33,12 +43,45 @@ jobs:
             -scheme EzidiKeyboard \
             -sdk iphonesimulator \
             -configuration Debug \
-            -derivedDataPath build \
+            -derivedDataPath build/simulator \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Upload build results
+      - name: Archive for physical iOS devices (unsigned)
+        working-directory: EzidiKeyboard_FullyPrepared
+        run: |
+          xcodebuild \
+            -project EzidiKeyboard.xcodeproj \
+            -scheme EzidiKeyboard \
+            -sdk iphoneos \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/EzidiKeyboard.xcarchive \
+            archive \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA for later signing
+        working-directory: EzidiKeyboard_FullyPrepared
+        run: |
+          APP_PATH="build/EzidiKeyboard.xcarchive/Products/Applications/EzidiKeyboard.app"
+          test -d "$APP_PATH"
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          ditto -c -k --sequesterRsrc --keepParent Payload ../EzidiKeyboard-unsigned.ipa
+          test -s ../EzidiKeyboard-unsigned.ipa
+
+      - name: Upload unsigned device IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Ezidi-Keyboard-Build
-          path: EzidiKeyboard_FullyPrepared/build/Build/Products/Debug-iphonesimulator/
+          name: Ezidi-Keyboard-Unsigned-IPA
+          path: EzidiKeyboard_FullyPrepared/build/EzidiKeyboard-unsigned.ipa
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload simulator build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ezidi-Keyboard-Simulator
+          path: EzidiKeyboard_FullyPrepared/build/simulator/Build/Products/Debug-iphonesimulator/
+          if-no-files-found: error
+          retention-days: 14
