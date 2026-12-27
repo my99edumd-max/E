@@ -22,9 +22,6 @@ final class KeyboardViewController: UIInputViewController {
         ["🇺🇸","🇬🇧","🇩🇪","🇫🇷","🇮🇹","🇪🇸","🇨🇦","🇦🇺","🇯🇵","🇮🇶","🇸🇾","🇹🇷","🇦🇲","🇬🇷","🇸🇪","🇳🇴","🇳🇱","🇧🇷","🇮🇳","🇺🇳"]
     ]
 
-    // Standard US number-row shifted symbols, assigned by physical key position.
-    private let topRowSecondary = ["1 !", "2 @", "3 #", "4 $", "5 %", "6 ^", "7 &", "8 *", "9 (", "0 )", "- _"]
-
     override func viewDidLoad() {
         super.viewDidLoad()
         loadLayout()
@@ -39,7 +36,6 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private var rows: [[String]] { data["baseRows"] as? [[String]] ?? [] }
-    private var shiftedRows: [[String]] { data["shiftedRows"] as? [[String]] ?? [] }
     private var marks: [String] { data["marks"] as? [String] ?? ["𐺫", "𐺬", "𐺭"] }
 
     private func build() {
@@ -97,19 +93,22 @@ final class KeyboardViewController: UIInputViewController {
         let deleteHold = UILongPressGestureRecognizer(target: self, action: #selector(deleteHold(_:)))
         delete.addGestureRecognizer(deleteHold)
 
+        let markKeys = marks.map { mark in
+            button(mark) { [weak self] in self?.textDocumentProxy.insertText(mark) }
+        }
         root.addArrangedSubview(makeRow([
             button("123") { [weak self] in self?.symbolPage = 1; self?.build() },
             button("😊") { [weak self] in self?.isEmoji = true; self?.build() },
             punctuation,
-            space,
+            space
+        ] + markKeys + [
             delete,
             button("return") { [weak self] in self?.textDocumentProxy.insertText("\n") }
         ]))
     }
 
     private func letterButton(_ character: String, row: Int, column: Int) -> UIButton {
-        let secondary = row == 0 && column < topRowSecondary.count ? topRowSecondary[column] : nil
-        let key = button(character, secondary: secondary, flushPending: false) { [weak self] in
+        let key = button(character, flushPending: false) { [weak self] in
             self?.handleLetterTap(character, row: row, column: column)
         }
         key.accessibilityLabel = character
@@ -164,7 +163,7 @@ final class KeyboardViewController: UIInputViewController {
 
     @objc private func punctuationHold(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began else { return }
-        showChoices((data["punctuation"] as? [String] ?? []) + marks)
+        showChoices(data["punctuation"] as? [String] ?? [",", "!", "?", ".", ":", "-", "/"])
     }
 
     @objc private func deleteHold(_ gesture: UILongPressGestureRecognizer) {
