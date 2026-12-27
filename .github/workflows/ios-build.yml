@@ -2,6 +2,10 @@ name: Build Ezidi Keyboard
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'EzidiKeyboard_FullyPrepared/**'
+      - '.github/workflows/ios-build.yml'
 
 permissions:
   contents: read
@@ -39,6 +43,7 @@ jobs:
             -project EzidiKeyboard.xcodeproj \
             -scheme EzidiKeyboard \
             -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
             -configuration Debug \
             -derivedDataPath build/simulator \
             CODE_SIGNING_ALLOWED=NO
